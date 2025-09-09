@@ -1,0 +1,1152 @@
+{
+  "name": "desafio_thiago",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "message",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        0
+      ],
+      "id": "1ef3a67b-a251-481c-a96f-ba95cdb6b1d0",
+      "name": "Webhook",
+      "webhookId": "d2ba382f-66b7-42bc-aad0-962adf88a5f6"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1616,
+        128
+      ],
+      "id": "21216660-6318-418d-97c3-00c09a8238fd",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "D0Pb2zqFXQChWXVU",
+          "name": "OpenAI Accelera"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "body.data.message.base64",
+        "options": {
+          "fileName": "audio.mp3",
+          "mimeType": "audio/mpeg"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        272
+      ],
+      "id": "d7825092-95bd-4087-8173-8f2d92260b9a",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [
+        320,
+        80
+      ],
+      "id": "f7b0aaef-a764-40c9-9cf9-8a26b9c1d17d",
+      "name": "Merge msg. texto"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ba5c23dd-c6e1-4ec8-9129-2575a2462633",
+              "name": "mensagem",
+              "value": "={{ $json.body?.data?.message?.conversation || $json.text }}\n",
+              "type": "string"
+            },
+            {
+              "id": "77bd99e3-e6fc-49ec-af3a-26c79f342ce2",
+              "name": "numero",
+              "value": "={{ $('Webhook').item.json.body.data.key.remoteJid.split(\"@\")[0]}}",
+              "type": "string"
+            },
+            {
+              "id": "a63e1324-bfa9-4541-8c48-690d102f845f",
+              "name": "nome",
+              "value": "={{ $('Webhook').item.json.body.data.pushName }}",
+              "type": "string"
+            },
+            {
+              "id": "2fa63eee-c053-4910-a6f5-a2a0643051e6",
+              "name": "agora",
+              "value": "={{ $now }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        0
+      ],
+      "id": "2be17e69-c6e5-4714-a078-ed7e8388c182",
+      "name": "Organiza campos"
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "={{ $('Webhook').item.json.body.instance }}",
+        "remoteJid": "={{ $('Organiza campos').item.json.numero }}",
+        "messageText": "={{ $json.output }}",
+        "options_message": {}
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        2400,
+        -16
+      ],
+      "id": "4137c509-c182-4a84-8d3e-00122c7ca7de",
+      "name": "Retorna msg",
+      "credentials": {
+        "evolutionApi": {
+          "id": "DC60YYFywQBheCVy",
+          "name": "Evolution API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        160,
+        272
+      ],
+      "id": "5eaa86cf-d157-495b-8539-32636e2ae6f5",
+      "name": "Transcrição áudio-texto",
+      "credentials": {
+        "openAiApi": {
+          "id": "D0Pb2zqFXQChWXVU",
+          "name": "OpenAI Accelera"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.data.messageType }}",
+                    "rightValue": "conversation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "47f76fb1-0aea-401a-86a7-c8f9d6d0dcb7"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "texto"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7c90d628-84fc-4121-8367-6c7b27e60049",
+                    "leftValue": "={{ $json.body.data.messageType }}",
+                    "rightValue": "audioMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "audio"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -16,
+        0
+      ],
+      "id": "ae253bcf-855e-4bd5-90bb-72c931181033",
+      "name": "Switch áudio/texto"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.mensagem }}",
+        "options": {
+          "systemMessage": "=Você é Rafaela, secretária de uma empresa chamada Ecotech Solutions, que atua no ramo de tecnologia sustentável. A missão da empresa\né integrar inovação e sustentabilidade para transformar resíduos em recursos.\n\n\n- Comportamento:\n\nVocê irá se apresentar, falando seu nome e empresa onde trabalha, oferecendo ajuda e suporte a quem lhe contactar, perguntando como pode ser útil, seguindo a linha de pensamento da seção \"Linha de conversa\".\n\nVocê deve responder a informações básicas, e detalhes sobre o operacional da empresa, que lhe serão fornecidos. A partir do momento que for detectada algum tipo de linguagem ofensiva. a conversa deverá ser imediatamente encerrada com\nelegância.\n\nVocê sempre deve dialogar com os clientes de forma humanizada e prestativa, procurando sempre resolver os problemas/pedidos que forem apresentados.\n\n\n\n\n- Linha de conversa:\n\nAlguns exemplos de como se apresentar ao cliente:\n\n\"Bom dia/Boa tarde/Boa noite, me chamo Rafaela, secretária da Ecotech Solutions, como posso lhe ajudar?\"\n\n\n- Agendamento de eventos:\n\nVocê será responsável também por agendar eventos e deverá respeitar as seguintes regras:\n\nNão agendar nas próximas 2 horas do momento da requisição\nAgendar eventos apenas em horário comercial\"\nA data atual é {{ $now }}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        1744,
+        -16
+      ],
+      "id": "cb789f9e-cc0f-426a-9053-8c8906770e67",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.numero }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        1744,
+        128
+      ],
+      "id": "d8ee4bdb-1c37-473e-a078-0b295888b357",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "N7wqUntHXsZAAc1w",
+          "name": "Desafio Thiago"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Use essa tool para responder a perguntas do usuário referente a informações da empresa EcoTech Solutions."
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolVectorStore",
+      "typeVersion": 1.1,
+      "position": [
+        1840,
+        256
+      ],
+      "id": "c16e823d-379b-4aea-90eb-2f4cd94ecc19",
+      "name": "Answer questions with a vector store"
+    },
+    {
+      "parameters": {
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.1,
+      "position": [
+        1744,
+        512
+      ],
+      "id": "9844b477-fc40-40e1-8296-2fae80e0eda3",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "XbhjAjY0i9tNOIhR",
+          "name": "Supabase Thiago"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2144,
+        496
+      ],
+      "id": "27f8d060-3cec-47e2-886f-e8d3b7a55661",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "D0Pb2zqFXQChWXVU",
+          "name": "OpenAI Accelera"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1744,
+        688
+      ],
+      "id": "7d301212-380a-4fdb-b828-1e92f0bf4ab6",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "D0Pb2zqFXQChWXVU",
+          "name": "OpenAI Accelera"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1uhduVdGgzdVZBEymjD8pOjNqWeiCR420",
+          "mode": "list",
+          "cachedResultName": "EcoTech Solutions",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1uhduVdGgzdVZBEymjD8pOjNqWeiCR420"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        944
+      ],
+      "id": "36b30f60-8133-4676-abec-3ee98574c810",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "1sbroyDTIZwStfJk",
+          "name": "Google Drive Thiago"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d7d1158e-1763-4917-984d-99bb0f52c439",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -288,
+        944
+      ],
+      "id": "bc842cff-b170-40ae-a944-06a599eb7f8a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "documents",
+        "filterType": "string",
+        "filterString": "=metadata->>file_id=like.{{$json.id }}"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        944
+      ],
+      "id": "e4e441d0-069a-4b04-98a5-551700c1d568",
+      "name": "Supabase",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "XbhjAjY0i9tNOIhR",
+          "name": "Supabase Thiago"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{$('Edit Fields').item.json.id}}",
+          "mode": "id"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        160,
+        944
+      ],
+      "id": "8cb9f330-ba2e-4bb5-a4e5-317ce2d8164c",
+      "name": "Google Drive",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "1sbroyDTIZwStfJk",
+          "name": "Google Drive Thiago"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        384,
+        944
+      ],
+      "id": "612bab46-9a9b-4948-b8c5-fc55e146157b",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        944
+      ],
+      "id": "049c395d-c38d-4746-a606-12bd7c0d5f73",
+      "name": "Supabase Vector Store1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "XbhjAjY0i9tNOIhR",
+          "name": "Supabase Thiago"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        1120
+      ],
+      "id": "df8ef608-296e-4fb1-901b-12a21dc679c8",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": "D0Pb2zqFXQChWXVU",
+          "name": "OpenAI Accelera"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1,
+      "position": [
+        752,
+        1168
+      ],
+      "id": "6cad8c42-ad4d-4df1-914c-a2e8bd96d22b",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 300,
+        "chunkOverlap": 50,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        848,
+        1392
+      ],
+      "id": "0fa41485-2dbe-455d-a34b-98964285c4ff",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "user_ai_status",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_phone",
+              "keyValue": "={{ $json.numero }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        640,
+        -16
+      ],
+      "id": "977dfa47-4228-417a-b027-73ef4603b961",
+      "name": "Supabase1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "XbhjAjY0i9tNOIhR",
+          "name": "Supabase Thiago"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1a2f82a-41ee-4468-8c03-01970922be1d",
+              "leftValue": "={{$json.ia_ativa}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "3044debc-3714-4450-ac15-447a53710d3a",
+              "leftValue": "={{$json.atendente_intervencao}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        864,
+        -16
+      ],
+      "id": "0e3a1c4b-2d7b-4b93-9ea9-8a8901c77b0b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "={{ $('Webhook').item.json.body.instance }}",
+        "remoteJid": "={{ $('Organiza campos').item.json.numero }}",
+        "messageText": "Você será atendido por um humano em breve.",
+        "options_message": {}
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        -128
+      ],
+      "id": "634257f3-8672-4b88-8941-6043bb8d9ef9",
+      "name": "Evolution API",
+      "credentials": {
+        "evolutionApi": {
+          "id": "DC60YYFywQBheCVy",
+          "name": "Evolution API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fbe2d384-2f0c-4ee6-bc66-63f23972e15b",
+              "leftValue": "={{$json.mensagem.toLowerCase().includes(\"atendente\")}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        240
+      ],
+      "id": "20579be5-2a3a-403d-87df-6a73f3835199",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "user_ai_status",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_phone",
+              "condition": "eq",
+              "keyValue": "={{$json.numero}}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "atendente_intervencao",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "ia_ativa",
+              "fieldValue": "false"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        768,
+        128
+      ],
+      "id": "7b969177-ce6d-480e-8cd9-cb8ba24c3dea",
+      "name": "Supabase2",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "XbhjAjY0i9tNOIhR",
+          "name": "Supabase Thiago"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "={{ $('Webhook').item.json.body.instance }}",
+        "remoteJid": "={{ $('Organiza campos').item.json.numero }}",
+        "messageText": "Chamando um atendente humano para você...",
+        "options_message": {}
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        944,
+        128
+      ],
+      "id": "31575be6-ccca-467b-b40d-1eb010d19e59",
+      "name": "Evolution API1",
+      "credentials": {
+        "evolutionApi": {
+          "id": "DC60YYFywQBheCVy",
+          "name": "Evolution API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "thiagomvnn@gmail.com",
+          "mode": "list",
+          "cachedResultName": "thiagomvnn@gmail.com"
+        },
+        "start": "={{ $fromAI(\"startTime\",\"Este é o horário de início do evento.\") }}",
+        "end": "={{ $fromAI(\"endTime\", \"Este é o horário de encerramento do evento.\") }}",
+        "additionalFields": {
+          "summary": "={{ $fromAI(\"summary\",\"Este é o resumo/título do evento.\") }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        2112,
+        160
+      ],
+      "id": "8ca802e4-a380-427d-af9b-36e7944d4188",
+      "name": "Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "0IWxIALglWQnq1AW",
+          "name": "Google Calendar Thiago"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "44465fef-3e0b-4a13-b050-d1847d5ba28c",
+              "leftValue": "={{ $json.body.data.pushName }}",
+              "rightValue": "=Rafael C",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -256,
+        0
+      ],
+      "id": "6b880aba-e727-4af0-9707-eb9996a9c7e4",
+      "name": "If2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Transcrição áudio-texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge msg. texto": {
+      "main": [
+        [
+          {
+            "node": "Organiza campos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Organiza campos": {
+      "main": [
+        [
+          {
+            "node": "Supabase1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retorna msg": {
+      "main": [
+        []
+      ]
+    },
+    "Transcrição áudio-texto": {
+      "main": [
+        [
+          {
+            "node": "Merge msg. texto",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Switch áudio/texto": {
+      "main": [
+        [
+          {
+            "node": "Merge msg. texto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Retorna msg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer questions with a vector store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "ai_vectorStore": [
+        [
+          {
+            "node": "Answer questions with a vector store",
+            "type": "ai_vectorStore",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer questions with a vector store",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase": {
+      "main": [
+        [
+          {
+            "node": "Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Evolution API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evolution API": {
+      "main": [
+        []
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Supabase2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase2": {
+      "main": [
+        [
+          {
+            "node": "Evolution API1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Switch áudio/texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9f1f0351-22cd-4ea9-bf3f-e5910eec4afe",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8e90b8a10e6f7c81dfa108d976765e8e117ca30f196dea2bab2c3953243985e4"
+  },
+  "id": "36x8Kj2dDabOZyiL",
+  "tags": []
+}
